@@ -33,6 +33,7 @@
             <a href="surveying.html" class="">Surveying</a>
             <a href="engineering-drawing.html" class="">Engineering Drawing</a>
             <a href="earth-work.html" class="active-sub">Earth Work</a>
+            <a href="contoor.html" class="">Contour &amp; DTM (Contoor)</a>
             <a href="billing.html" class="">Billing &amp; QS</a>
           </div>
         </div>
@@ -62,6 +63,14 @@
           <label>Password</label>
           <input type="password" id="loginPassword" placeholder="Enter password" required>
         </div>
+        <div class="input-group">
+          <label>Captcha Verification</label>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            <canvas id="loginCaptchaCanvas" width="168" height="44" title="Login Captcha Code" style="border:1px solid #cbd5e1; border-radius:7px; background:#f8fafc; flex-shrink:0;"></canvas>
+            <button type="button" class="btn btn-sm btn-outline-dark" onclick="refreshLoginCaptcha()" title="Generate new captcha" style="padding:7px 10px; font-size:12px;">&#8635; Refresh</button>
+          </div>
+          <input type="text" id="loginCaptchaInput" placeholder="Enter the characters shown above" autocomplete="off" required>
+        </div>
         <div class="auth-msg error" id="loginError">Account pending approval by Admin. WhatsApp With payment screenshot</div>
         <button type="submit" class="btn btn-amber btn-full" style="margin-top:6px;">Log In</button>
       </form>
@@ -88,6 +97,14 @@
         <div class="input-group">
           <label>Password</label>
           <input type="password" id="signupPassword" placeholder="Choose a password" required>
+        </div>
+        <div class="input-group">
+          <label>Captcha Verification</label>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            <canvas id="signupCaptchaCanvas" width="168" height="44" title="Signup Captcha Code" style="border:1px solid #cbd5e1; border-radius:7px; background:#f8fafc; flex-shrink:0;"></canvas>
+            <button type="button" class="btn btn-sm btn-outline-dark" onclick="refreshSignupCaptcha()" title="Generate new captcha" style="padding:7px 10px; font-size:12px;">&#8635; Refresh</button>
+          </div>
+          <input type="text" id="signupCaptchaInput" placeholder="Enter the characters shown above" autocomplete="off" required>
         </div>
         <div class="auth-msg" id="signupMsg"></div>
         <button type="submit" class="btn btn-green btn-full" style="margin-top:6px;">Submit Request</button>
@@ -270,13 +287,24 @@
 
   <!-- CS Template Modal -->
   <div id="csTemplateModal" class="modal-overlay hidden">
-    <div class="auth-card" style="max-width:520px; text-align:left;">
+    <div class="auth-card" style="max-width:560px; text-align:left;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <h2 style="margin:0;">CS Template Setup</h2>
         <button type="button" class="btn btn-sm btn-outline-dark" onclick="closeCsTemplateModal()">Close</button>
       </div>
-      <p style="margin-bottom:14px;">Configure cross-section geometry, camber, side slopes, and side-slope termination rule.</p>
+      <p style="margin-bottom:10px;">Create multiple cross-section templates or select an existing saved template to edit.</p>
+
+      <div style="display:flex; gap:8px; align-items:end; background:#f8fafc; padding:10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:12px;">
+        <div class="input-group" style="flex:1; margin:0;">
+          <label style="font-size:11.5px;">Saved Templates</label>
+          <select id="csSavedTplSelect" onchange="onSelectSavedCsTemplateInSetup(this.value)"></select>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-dark" onclick="startNewCsTemplate()">+ New Template</button>
+        <button type="button" class="btn btn-sm btn-outline-dark" id="btnDeleteCsTpl" onclick="deleteSelectedCsTemplate()" style="color:#b91c1c; border-color:#fecaca;">Delete</button>
+      </div>
+
       <form class="auth-form" onsubmit="saveCsTemplateConfig(event)">
+        <input type="hidden" id="csEditingTplId" value="">
         <div class="input-group">
           <label>Template Name</label>
           <input type="text" id="csTplName" placeholder="e.g. 2-Lane Highway Standard" required>
@@ -296,12 +324,37 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div class="input-group">
             <label>Left Carriageway Camber (%)</label>
-            <input type="number" id="csLeftCamber" step="0.05" min="0" value="2.5" required>
+            <input type="number" id="csLeftCamber" step="0.05" value="2.5" required>
           </div>
           <div class="input-group">
             <label>Right Carriageway Camber (%)</label>
-            <input type="number" id="csRightCamber" step="0.05" min="0" value="2.5" required>
+            <input type="number" id="csRightCamber" step="0.05" value="2.5" required>
           </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="input-group">
+            <label>Left Shoulder Width (m)</label>
+            <input type="number" id="csLeftShoulderWidth" step="0.01" min="0" value="1.50" required>
+          </div>
+          <div class="input-group">
+            <label>Right Shoulder Width (m)</label>
+            <input type="number" id="csRightShoulderWidth" step="0.01" min="0" value="1.50" required>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="input-group">
+            <label>Left Shoulder Camber (% , +ve / -ve)</label>
+            <input type="number" id="csLeftShoulderCamber" step="0.05" value="-2.5" required>
+          </div>
+          <div class="input-group">
+            <label>Right Shoulder Camber (% , +ve / -ve)</label>
+            <input type="number" id="csRightShoulderCamber" step="0.05" value="-2.5" required>
+          </div>
+        </div>
+        <div style="font-size:11px; color:#475569; margin:-6px 0 10px; line-height:1.35;">
+          <strong>Camber Sign Convention:</strong> Positive (<code>+ve</code>) slopes upward away from CL; Negative (<code>-ve</code>) slopes downward (crossfall/drop) away from CL.
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -339,37 +392,67 @@
     </div>
   </div>
 
-  <!-- Apply CS Template (Chainage-wise Shift Center & Design Level Popup) Modal -->
+  <!-- Apply CS Template (Range Assignment, Excel Paste & Individual Chainage Template) Modal -->
   <div id="applyCsTemplateModal" class="modal-overlay hidden">
-    <div class="auth-card" style="max-width:700px; text-align:left;">
+    <div class="auth-card" style="max-width:860px; text-align:left;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <h2 style="margin:0;">Apply CS Template</h2>
         <button type="button" class="btn btn-sm btn-outline-dark" onclick="closeApplyCsTemplateModal()">Close</button>
       </div>
-      <p style="margin-bottom:12px;">Set chainage-wise <strong>Shift Center</strong> (+right, -left, 0 = centre) and <strong>Design Level (Centre RL)</strong> across all OGL chainages.</p>
+      <p style="margin-bottom:10px;">Assign a CS Template across a <strong>Chainage Range</strong>, paste <strong>Design Levels from Excel</strong>, or change the <strong>CS Template</strong> individually per chainage.</p>
+
       <form class="auth-form" onsubmit="confirmApplyCsTemplate(event)">
-        <div class="input-group" style="margin-bottom:10px;">
-          <label>Active Template</label>
-          <input type="text" id="applyTplSummary" readonly style="background:#f8fafc; font-weight:600;">
-        </div>
-
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f8fafc; padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:10px;">
-          <span style="font-size:11.5px; font-weight:700; color:#0f233c;">Quick Fill All Chainages:</span>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <input type="number" id="csQuickFillShift" step="0.001" placeholder="Shift (m)" style="width:105px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-            <button type="button" class="btn btn-sm btn-purple" onclick="fillAllChainageShift()">Set All Shift</button>
-            <input type="number" id="csQuickFillRL" step="0.001" placeholder="RL (m)" style="width:105px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-            <button type="button" class="btn btn-sm btn-navy" onclick="fillAllChainageDesignRL()">Set All RL</button>
-            <button type="button" class="btn btn-sm btn-outline-dark" onclick="matchAllChainageToOGL()">Match OGL</button>
+        <!-- Step 1: Apply CS Template by Chainage Range -->
+        <div style="background:#f8fafc; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:10px;">
+          <div style="font-size:12px; font-weight:700; color:#0f233c; margin-bottom:6px;">1. Apply CS Template by Chainage Range</div>
+          <div style="display:grid; grid-template-columns: 2fr 1fr 1fr auto; gap:8px; align-items:end;">
+            <div class="input-group" style="margin:0;">
+              <label style="font-size:11.5px;">CS Template</label>
+              <select id="applyTplSelect" onchange="onSelectApplyCsTemplate(this.value)" style="font-weight:600;"></select>
+            </div>
+            <div class="input-group" style="margin:0;">
+              <label style="font-size:11.5px;">From Chainage (m)</label>
+              <input type="number" id="applyFromChainage" step="0.001" placeholder="From">
+            </div>
+            <div class="input-group" style="margin:0;">
+              <label style="font-size:11.5px;">To Chainage (m)</label>
+              <input type="number" id="applyToChainage" step="0.001" placeholder="To">
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm btn-purple" onclick="applyTemplateToChainageRange()">Apply Range</button>
+              <button type="button" class="btn btn-sm btn-outline-dark" onclick="setFullChainageRangeInputs()" title="Fill min to max OGL chainage">Full Range</button>
+            </div>
           </div>
+          <input type="text" id="applyTplSummary" readonly style="margin-top:8px; width:100%; background:#ffffff; font-size:11.5px; color:#334155; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
         </div>
 
+        <!-- Step 2: Paste Design Levels from Excel + Quick Fill -->
+        <div style="background:#f8fafc; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+            <span style="font-size:12px; font-weight:700; color:#0f233c;">2. Paste Design Levels from Excel / Quick Fill</span>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <input type="number" id="csQuickFillShift" step="0.001" placeholder="Shift (m)" style="width:92px; padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px;">
+              <button type="button" class="btn btn-sm btn-purple" onclick="fillAllChainageShift()">Set All Shift</button>
+              <input type="number" id="csQuickFillRL" step="0.001" placeholder="RL (m)" style="width:92px; padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px;">
+              <button type="button" class="btn btn-sm btn-navy" onclick="fillAllChainageDesignRL()">Set All RL</button>
+              <button type="button" class="btn btn-sm btn-outline-dark" onclick="matchAllChainageToOGL()">Match OGL</button>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <textarea id="excelDesignPasteBox" rows="2" placeholder="Paste from Excel here (Ctrl+V): either [Chainage | Design Level], [Chainage | Shift | Design Level], or a single column of [Design Levels] in row order..." style="flex:1; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; font-family:monospace; resize:vertical;"></textarea>
+            <button type="button" class="btn btn-sm btn-navy" onclick="applyExcelPastedDesignLevels()">Apply Pasted Levels</button>
+          </div>
+          <div id="excelPasteStatus" style="font-size:11px; color:#065f46; font-weight:600; margin-top:4px;"></div>
+        </div>
+
+        <!-- Step 3: Chainage-wise Schedule (Individual CS Template, Shift & Design Level) -->
         <div class="table-responsive" style="max-height:270px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
           <table class="ew-table" style="margin:0;">
             <thead>
               <tr>
                 <th>Sl</th>
                 <th>Chainage (m)</th>
+                <th>CS Template (Individual)</th>
                 <th>Shift Center (m) <small style="font-weight:500;">(+R/-L)</small></th>
                 <th>OGL at Shift CL (m)</th>
                 <th>Design Level — Centre RL (m)</th>
@@ -381,7 +464,7 @@
 
         <div style="display:flex; gap:10px; margin-top:14px;">
           <button type="button" class="btn btn-outline-dark btn-full" onclick="closeApplyCsTemplateModal()">Cancel</button>
-          <button type="submit" class="btn btn-amber btn-full">Apply to All OGL Chainages</button>
+          <button type="submit" class="btn btn-amber btn-full">Generate &amp; Apply Cross Sections</button>
         </div>
       </form>
     </div>
@@ -663,6 +746,7 @@
         <ul>
           <li><a href="index.html">Home</a></li>
           <li><a href="earth-work.html">Earth Work Portal</a></li>
+          <li><a href="contoor.html">Contour &amp; DTM Portal</a></li>
           <li><a href="contact.html">Contact Us</a></li>
         </ul>
       </div>
@@ -672,6 +756,7 @@
           <li><a href="surveying.html">Surveying</a></li>
           <li><a href="engineering-drawing.html">Engineering Drawing</a></li>
           <li><a href="earth-work.html">Earth Work</a></li>
+          <li><a href="contoor.html">Contour &amp; DTM (Contoor)</a></li>
           <li><a href="billing.html">Billing &amp; QS</a></li>
         </ul>
       </div>
@@ -704,11 +789,52 @@ function saveUsers(users) {
   localStorage.setItem('earthwork_users', JSON.stringify(users));
 }
 
+let currentLoginCaptchaCode = "";
+
+function generateCaptchaText(length) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < (length || 6); i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+function drawLoginCaptchaCanvas(code) {
+  drawCaptchaOnCanvas("loginCaptchaCanvas", code);
+}
+
+function refreshLoginCaptcha() {
+  currentLoginCaptchaCode = generateCaptchaText(6);
+  drawLoginCaptchaCanvas(currentLoginCaptchaCode);
+  const inp = document.getElementById("loginCaptchaInput");
+  if (inp) inp.value = "";
+}
+
+function verifyLoginCaptcha() {
+  const inp = document.getElementById("loginCaptchaInput");
+  const typed = (inp && inp.value ? inp.value : "").trim().toUpperCase();
+  if (!currentLoginCaptchaCode) {
+    refreshLoginCaptcha();
+    return false;
+  }
+  return typed.length > 0 && typed === currentLoginCaptchaCode.toUpperCase();
+}
+
 async function handleLogin(e) {
   e.preventDefault();
   const user = document.getElementById('loginUsername').value.trim();
   const pass = document.getElementById('loginPassword').value.trim();
   const errLabel = document.getElementById('loginError');
+
+  if (!verifyLoginCaptcha()) {
+    errLabel.innerText = "Invalid captcha verification. Please try again.";
+    errLabel.style.display = 'block';
+    refreshLoginCaptcha();
+    const capInp = document.getElementById('loginCaptchaInput');
+    if (capInp) capInp.focus();
+    return;
+  }
 
   try {
     const res = await fetch(SHEET_API_URL, {
@@ -854,12 +980,91 @@ function resetAndBackToLogin() {
   showLoginModal();
 }
 
+let currentSignupCaptchaCode = "";
+
+function drawCaptchaOnCanvas(canvasId, code) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, "#f1f5f9");
+  grad.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 36; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "rgba(15, 35, 60, 0.22)" : "rgba(217, 119, 6, 0.28)";
+    ctx.beginPath();
+    ctx.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let i = 0; i < 4; i++) {
+    ctx.strokeStyle = i % 2 === 0 ? "rgba(15, 35, 60, 0.26)" : "rgba(37, 99, 235, 0.24)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(Math.random() * 24, Math.random() * h);
+    ctx.lineTo(w - Math.random() * 24, Math.random() * h);
+    ctx.stroke();
+  }
+
+  const stepX = (w - 26) / Math.max(code.length, 1);
+  for (let i = 0; i < code.length; i++) {
+    const ch = code.charAt(i);
+    const x = 15 + i * stepX + (Math.random() * 4 - 2);
+    const y = h / 2 + (Math.random() * 6 - 3);
+    const angle = (Math.random() * 0.34 - 0.17);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.font = "700 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = i % 2 === 0 ? "#0f233c" : "#1e3a8a";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  }
+}
+
+function refreshSignupCaptcha() {
+  currentSignupCaptchaCode = generateCaptchaText(6);
+  drawCaptchaOnCanvas("signupCaptchaCanvas", currentSignupCaptchaCode);
+  const inp = document.getElementById("signupCaptchaInput");
+  if (inp) inp.value = "";
+}
+
+function verifySignupCaptcha() {
+  const inp = document.getElementById("signupCaptchaInput");
+  const typed = (inp && inp.value ? inp.value : "").trim().toUpperCase();
+  if (!currentSignupCaptchaCode) {
+    refreshSignupCaptcha();
+    return false;
+  }
+  return typed.length > 0 && typed === currentSignupCaptchaCode.toUpperCase();
+}
+
 async function handleSignupRequest(e) {
   e.preventDefault();
   const name = document.getElementById('signupName').value.trim();
   const user = document.getElementById('signupUsername').value.trim();
   const pass = document.getElementById('signupPassword').value.trim();
   const msg = document.getElementById('signupMsg');
+
+  if (!verifySignupCaptcha()) {
+    msg.className = "auth-msg error";
+    msg.innerText = "Invalid captcha verification. Please try again.";
+    msg.style.display = 'block';
+    refreshSignupCaptcha();
+    const capInp = document.getElementById('signupCaptchaInput');
+    if (capInp) capInp.focus();
+    return;
+  }
 
   try {
     const res = await fetch(SHEET_API_URL, {
@@ -911,11 +1116,13 @@ function handleLogout() {
 function showSignupModal() {
   document.getElementById('loginModal').classList.add('hidden');
   document.getElementById('signupModal').classList.remove('hidden');
+  refreshSignupCaptcha();
 }
 
 function showLoginModal() {
   document.getElementById('signupModal').classList.add('hidden');
   document.getElementById('loginModal').classList.remove('hidden');
+  refreshLoginCaptcha();
 }
 
 function checkAdminRoleUI() {
@@ -1995,14 +2202,41 @@ const cadCrossSectionPlugin = {
       }
     }
 
-    if (allX.length > 1 && l1.length > 1 && l2.length > 1) {
-      for (let i = 0; i < allX.length - 1; i++) {
-        const xa = allX[i], xb = allX[i + 1];
+    if (l1.length > 1 && l2.length > 1) {
+      const startX = Math.max(l1[0].x, l2[0].x);
+      const endX = Math.min(l1[l1.length - 1].x, l2[l2.length - 1].x);
+      const baseXs = [...new Set([...allX, ...l1.map(p => p.x), ...l2.map(p => p.x)])]
+        .filter(x => x >= startX - 1e-6 && x <= endX + 1e-6)
+        .sort((a, b) => a - b);
+
+      const zoneXs = [];
+      for (let i = 0; i < baseXs.length - 1; i++) {
+        const x1 = baseXs[i], x2 = baseXs[i + 1];
+        const y1a = getElev(x1, l1), y2a = getElev(x1, l2);
+        const y1b = getElev(x2, l1), y2b = getElev(x2, l2);
+        zoneXs.push(x1);
+        if (y1a !== null && y2a !== null && y1b !== null && y2b !== null) {
+          const d1 = y1a - y2a;
+          const d2 = y1b - y2b;
+          if ((d1 > 1e-6 && d2 < -1e-6) || (d1 < -1e-6 && d2 > 1e-6)) {
+            const xInt = x1 + (x2 - x1) * (Math.abs(d1) / (Math.abs(d1) + Math.abs(d2)));
+            zoneXs.push(xInt);
+          }
+        }
+      }
+      if (baseXs.length > 0) zoneXs.push(baseXs[baseXs.length - 1]);
+      zoneXs.sort((a, b) => a - b);
+
+      for (let i = 0; i < zoneXs.length - 1; i++) {
+        const xa = zoneXs[i], xb = zoneXs[i + 1];
+        if (xb - xa < 1e-6) continue;
         const y1a = getElev(xa, l1), y2a = getElev(xa, l2);
         const y1b = getElev(xb, l1), y2b = getElev(xb, l2);
         if (y1a === null || y2a === null || y1b === null || y2b === null) continue;
 
-        const midDiff = ((y1a - y2a) + (y1b - y2b)) / 2;
+        const dA = y1a - y2a;
+        const dB = y1b - y2b;
+        const midDiff = (dA + dB) / 2;
         if (Math.abs(midDiff) < 0.0001) continue;
 
         ctx.beginPath();
@@ -2012,7 +2246,7 @@ const cadCrossSectionPlugin = {
         ctx.lineTo(scales.x.getPixelForValue(xa), scales.y.getPixelForValue(y2a));
         ctx.closePath();
 
-        ctx.fillStyle = midDiff > 0 ? 'rgba(220, 38, 38, 0.18)' : 'rgba(5, 150, 105, 0.18)';
+        ctx.fillStyle = midDiff > 0 ? 'rgba(220, 38, 38, 0.22)' : 'rgba(5, 150, 105, 0.22)';
         ctx.fill();
       }
     }
@@ -2850,19 +3084,234 @@ function loadSampleData() {
   showToast("Demo project loaded!");
 }
 
-let activeCsTemplate = {
-  name: "Standard CS Template",
-  leftWidth: 3.75,
-  rightWidth: 3.75,
-  leftCamber: 2.5,
-  rightCamber: 2.5,
-  cutSlope: 1.0,
-  fillSlope: 1.5,
-  slopeMode: "stop",
-  maxWidth: 15.0,
-  chainageShifts: {},
-  chainageLevels: {}
-};
+let csTemplateLayers = {}; // { [templateName]: { [chainage]: [{ x, y }, ...] } }
+
+function getAvailableLayersMap() {
+  const layers = [];
+  const l1Label = (document.getElementById('l1Name')?.value || "Layer 1").trim() || "Layer 1";
+  const l2Label = (document.getElementById('l2Name')?.value || "Layer 2").trim() || "Layer 2";
+
+  if (data1 && Object.keys(data1).length > 0) {
+    layers.push({ id: "layer:l1", name: l1Label, data: data1 });
+  }
+  if (data2 && Object.keys(data2).length > 0 && l2Label.toLowerCase() !== l1Label.toLowerCase()) {
+    layers.push({ id: "layer:l2", name: l2Label, data: data2 });
+  }
+  Object.keys(csTemplateLayers).forEach(tplLayerName => {
+    const store = csTemplateLayers[tplLayerName];
+    if (
+      store &&
+      Object.keys(store).length > 0 &&
+      tplLayerName.toLowerCase() !== l1Label.toLowerCase() &&
+      tplLayerName.toLowerCase() !== l2Label.toLowerCase()
+    ) {
+      layers.push({ id: "tpl:" + tplLayerName, name: tplLayerName, data: store });
+    }
+  });
+
+  if (!layers.length) {
+    layers.push({ id: "layer:l1", name: l1Label, data: data1 || {} });
+  }
+  return layers;
+}
+
+function populateCsSlopeModeOptions(selectedMode) {
+  const sel = document.getElementById('csSlopeMode');
+  if (!sel) return;
+  const availableLayers = getAvailableLayersMap();
+  const layerOpts = availableLayers.map(layer =>
+    '<option value="stop:' + escapeHtmlAttr(layer.id) + '">Stop at ' + escapeHtmlAttr(layer.name) + ' intersection</option>'
+  ).join('');
+  sel.innerHTML = layerOpts + '<option value="continue">Continue (up to specified width)</option>';
+
+  if (selectedMode === "continue") {
+    sel.value = "continue";
+  } else if (selectedMode && Array.from(sel.options).some(o => o.value === selectedMode)) {
+    sel.value = selectedMode;
+  } else {
+    sel.value = sel.options[0].value;
+  }
+}
+
+function resolveStopLayerDataForChainage(slopeMode, ch) {
+  if (!slopeMode || slopeMode === "continue") return [];
+  const availableLayers = getAvailableLayersMap();
+  if (slopeMode === "stop") {
+    const first = availableLayers[0];
+    return (first && first.data && first.data[ch]) ? first.data[ch] : (data1[ch] || []);
+  }
+  const targetId = slopeMode.startsWith("stop:") ? slopeMode.slice(5) : slopeMode;
+  const matched = availableLayers.find(l => l.id === targetId);
+  if (matched && matched.data && matched.data[ch]) {
+    return matched.data[ch];
+  }
+  return data1[ch] || [];
+}
+
+const CS_TEMPLATES_STORAGE_KEY = "uc_earthwork_cs_templates_v2";
+
+function createDefaultCsTemplate() {
+  return {
+    id: "tpl_default_1",
+    name: "Standard CS Template",
+    leftWidth: 3.75,
+    rightWidth: 3.75,
+    leftCamber: 2.5,
+    rightCamber: 2.5,
+    camber: 2.5,
+    leftShoulderWidth: 1.50,
+    rightShoulderWidth: 1.50,
+    leftShoulderCamber: -2.5,
+    rightShoulderCamber: -2.5,
+    cutSlope: 1.0,
+    fillSlope: 1.5,
+    slopeMode: "stop",
+    maxWidth: 15.0,
+    chainageShifts: {},
+    chainageLevels: {}
+  };
+}
+
+function loadSavedCsTemplates() {
+  try {
+    const raw = localStorage.getItem(CS_TEMPLATES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((tpl, i) => ({
+          ...createDefaultCsTemplate(),
+          ...tpl,
+          id: tpl.id || ("tpl_" + (i + 1))
+        }));
+      }
+    }
+  } catch (err) {}
+  return [createDefaultCsTemplate()];
+}
+
+function persistSavedCsTemplates() {
+  try {
+    localStorage.setItem(CS_TEMPLATES_STORAGE_KEY, JSON.stringify(savedCsTemplates));
+  } catch (err) {}
+}
+
+let savedCsTemplates = loadSavedCsTemplates();
+let activeCsTemplate = savedCsTemplates[0];
+
+function setActiveCsTemplateById(tplId) {
+  const found = savedCsTemplates.find(t => t.id === tplId);
+  if (found) {
+    activeCsTemplate = found;
+  } else if (savedCsTemplates.length > 0) {
+    activeCsTemplate = savedCsTemplates[0];
+  } else {
+    const def = createDefaultCsTemplate();
+    savedCsTemplates = [def];
+    activeCsTemplate = def;
+  }
+  return activeCsTemplate;
+}
+
+function formatSignedPct(val) {
+  const n = Number(val) || 0;
+  return (n > 0 ? "+" : "") + n.toFixed(2) + "%";
+}
+
+function populateCsSetupTemplateDropdown(selectedId) {
+  const sel = document.getElementById('csSavedTplSelect');
+  if (!sel) return;
+  let opts = savedCsTemplates.map(t => {
+    const lShW = Number(t.leftShoulderWidth) || 0;
+    const rShW = Number(t.rightShoulderWidth) || 0;
+    return '<option value="' + escapeHtmlAttr(t.id) + '">' +
+      escapeHtmlAttr(t.name) +
+      ' (CW L:' + t.leftWidth + 'm / R:' + t.rightWidth + 'm | Sh L:' + lShW + 'm / R:' + rShW + 'm)</option>';
+  }).join('');
+  opts += '<option value="__new__">+ Create New Template...</option>';
+  sel.innerHTML = opts;
+  sel.value = selectedId || activeCsTemplate.id;
+  const delBtn = document.getElementById('btnDeleteCsTpl');
+  if (delBtn) {
+    delBtn.disabled = savedCsTemplates.length <= 1 || sel.value === '__new__';
+    delBtn.style.opacity = delBtn.disabled ? '0.5' : '1';
+  }
+}
+
+function fillCsTemplateFormFields(tpl) {
+  const fallbackCamber = typeof tpl.camber === "number" ? tpl.camber : 2.5;
+  const lCamb = typeof tpl.leftCamber === "number" ? tpl.leftCamber : fallbackCamber;
+  const rCamb = typeof tpl.rightCamber === "number" ? tpl.rightCamber : fallbackCamber;
+  const lShW = typeof tpl.leftShoulderWidth === "number" ? tpl.leftShoulderWidth : 0;
+  const rShW = typeof tpl.rightShoulderWidth === "number" ? tpl.rightShoulderWidth : 0;
+  const lShCamb = typeof tpl.leftShoulderCamber === "number" ? tpl.leftShoulderCamber : -2.5;
+  const rShCamb = typeof tpl.rightShoulderCamber === "number" ? tpl.rightShoulderCamber : -2.5;
+
+  document.getElementById('csEditingTplId').value = tpl.id || "";
+  document.getElementById('csTplName').value = tpl.name || "";
+  document.getElementById('csLeftWidth').value = tpl.leftWidth;
+  document.getElementById('csRightWidth').value = tpl.rightWidth;
+  document.getElementById('csLeftCamber').value = lCamb;
+  document.getElementById('csRightCamber').value = rCamb;
+  document.getElementById('csLeftShoulderWidth').value = lShW;
+  document.getElementById('csRightShoulderWidth').value = rShW;
+  document.getElementById('csLeftShoulderCamber').value = lShCamb;
+  document.getElementById('csRightShoulderCamber').value = rShCamb;
+  document.getElementById('csCutSlope').value = tpl.cutSlope;
+  document.getElementById('csFillSlope').value = tpl.fillSlope;
+  populateCsSlopeModeOptions(tpl.slopeMode);
+  document.getElementById('csMaxWidth').value = tpl.maxWidth;
+  toggleCsMaxWidthField();
+}
+
+function startNewCsTemplate() {
+  const nextNum = savedCsTemplates.length + 1;
+  fillCsTemplateFormFields({
+    id: "",
+    name: "CS Template " + nextNum,
+    leftWidth: 3.75,
+    rightWidth: 3.75,
+    leftCamber: 2.5,
+    rightCamber: 2.5,
+    leftShoulderWidth: 1.50,
+    rightShoulderWidth: 1.50,
+    leftShoulderCamber: -2.5,
+    rightShoulderCamber: -2.5,
+    cutSlope: 1.0,
+    fillSlope: 1.5,
+    slopeMode: "stop",
+    maxWidth: 15.0
+  });
+  populateCsSetupTemplateDropdown("__new__");
+  document.getElementById('csSavedBadge').innerText = "Creating new template (" + savedCsTemplates.length + " saved)";
+  const nameInp = document.getElementById('csTplName');
+  if (nameInp) { nameInp.focus(); nameInp.select(); }
+}
+
+function onSelectSavedCsTemplateInSetup(val) {
+  if (val === "__new__") {
+    startNewCsTemplate();
+    return;
+  }
+  const tpl = setActiveCsTemplateById(val);
+  fillCsTemplateFormFields(tpl);
+  populateCsSetupTemplateDropdown(tpl.id);
+  document.getElementById('csSavedBadge').innerText = "Editing saved template (" + savedCsTemplates.length + " total saved)";
+}
+
+function deleteSelectedCsTemplate() {
+  const editingId = document.getElementById('csEditingTplId').value;
+  if (!editingId || savedCsTemplates.length <= 1) return;
+  const idx = savedCsTemplates.findIndex(t => t.id === editingId);
+  if (idx === -1) return;
+  const removedName = savedCsTemplates[idx].name;
+  savedCsTemplates.splice(idx, 1);
+  persistSavedCsTemplates();
+  const nextTpl = setActiveCsTemplateById(savedCsTemplates[0].id);
+  fillCsTemplateFormFields(nextTpl);
+  populateCsSetupTemplateDropdown(nextTpl.id);
+  document.getElementById('csSavedBadge').innerText = "Total saved templates: " + savedCsTemplates.length;
+  showToast('Deleted CS Template "' + removedName + '".');
+}
 
 function toggleCsMaxWidthField() {
   const maxWidthInput = document.getElementById('csMaxWidth');
@@ -2877,20 +3326,10 @@ function toggleCsMaxWidthField() {
 }
 
 function openCsTemplateModal() {
-  const fallbackCamber = typeof activeCsTemplate.camber === "number" ? activeCsTemplate.camber : 2.5;
-  const lCamb = typeof activeCsTemplate.leftCamber === "number" ? activeCsTemplate.leftCamber : fallbackCamber;
-  const rCamb = typeof activeCsTemplate.rightCamber === "number" ? activeCsTemplate.rightCamber : fallbackCamber;
-  document.getElementById('csTplName').value = activeCsTemplate.name;
-  document.getElementById('csLeftWidth').value = activeCsTemplate.leftWidth;
-  document.getElementById('csRightWidth').value = activeCsTemplate.rightWidth;
-  document.getElementById('csLeftCamber').value = lCamb;
-  document.getElementById('csRightCamber').value = rCamb;
-  document.getElementById('csCutSlope').value = activeCsTemplate.cutSlope;
-  document.getElementById('csFillSlope').value = activeCsTemplate.fillSlope;
-  document.getElementById('csSlopeMode').value = activeCsTemplate.slopeMode;
-  document.getElementById('csMaxWidth').value = activeCsTemplate.maxWidth;
-  toggleCsMaxWidthField();
-  document.getElementById('csSavedBadge').innerText = "Active Template: " + activeCsTemplate.name;
+  const cur = setActiveCsTemplateById(activeCsTemplate && activeCsTemplate.id);
+  fillCsTemplateFormFields(cur);
+  populateCsSetupTemplateDropdown(cur.id);
+  document.getElementById('csSavedBadge').innerText = "Saved Templates: " + savedCsTemplates.length + " • Active: " + cur.name;
   document.getElementById('csTemplateModal').classList.remove('hidden');
 }
 
@@ -2900,33 +3339,67 @@ function closeCsTemplateModal() {
 
 function saveCsTemplateConfig(e) {
   e.preventDefault();
-  const name = document.getElementById('csTplName').value.trim() || "Standard CS Template";
+  const editingId = (document.getElementById('csEditingTplId').value || "").trim();
+  const name = document.getElementById('csTplName').value.trim() || ("CS Template " + (savedCsTemplates.length + 1));
   const leftWidth = Math.max(0, parseFloat(document.getElementById('csLeftWidth').value) || 0);
   const rightWidth = Math.max(0, parseFloat(document.getElementById('csRightWidth').value) || 0);
-  const leftCamber = Math.max(0, parseFloat(document.getElementById('csLeftCamber').value) || 0);
-  const rightCamber = Math.max(0, parseFloat(document.getElementById('csRightCamber').value) || 0);
+  const leftCamber = parseFloat(document.getElementById('csLeftCamber').value);
+  const rightCamber = parseFloat(document.getElementById('csRightCamber').value);
+  const safeLeftCamber = isNaN(leftCamber) ? 0 : leftCamber;
+  const safeRightCamber = isNaN(rightCamber) ? 0 : rightCamber;
+  const leftShoulderWidth = Math.max(0, parseFloat(document.getElementById('csLeftShoulderWidth').value) || 0);
+  const rightShoulderWidth = Math.max(0, parseFloat(document.getElementById('csRightShoulderWidth').value) || 0);
+  const rawLeftShCamber = parseFloat(document.getElementById('csLeftShoulderCamber').value);
+  const rawRightShCamber = parseFloat(document.getElementById('csRightShoulderCamber').value);
+  const leftShoulderCamber = isNaN(rawLeftShCamber) ? 0 : rawLeftShCamber;
+  const rightShoulderCamber = isNaN(rawRightShCamber) ? 0 : rawRightShCamber;
   const cutSlope = Math.max(0.01, parseFloat(document.getElementById('csCutSlope').value) || 1.0);
   const fillSlope = Math.max(0.01, parseFloat(document.getElementById('csFillSlope').value) || 1.5);
   const slopeMode = document.getElementById('csSlopeMode').value;
   const maxWidth = Math.max(0.1, parseFloat(document.getElementById('csMaxWidth').value) || 15.0);
 
-  activeCsTemplate = {
-    ...activeCsTemplate,
+  let existing = editingId ? savedCsTemplates.find(t => t.id === editingId) : null;
+  if (!existing) {
+    existing = savedCsTemplates.find(t => t.name.toLowerCase() === name.toLowerCase()) || null;
+  }
+
+  const payload = {
     name,
     leftWidth,
     rightWidth,
-    leftCamber,
-    rightCamber,
-    camber: leftCamber,
+    leftCamber: safeLeftCamber,
+    rightCamber: safeRightCamber,
+    camber: safeLeftCamber,
+    leftShoulderWidth,
+    rightShoulderWidth,
+    leftShoulderCamber,
+    rightShoulderCamber,
     cutSlope,
     fillSlope,
     slopeMode,
     maxWidth
   };
 
+  if (existing) {
+    Object.assign(existing, payload);
+    activeCsTemplate = existing;
+  } else {
+    const newTpl = {
+      id: "tpl_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+      ...payload,
+      chainageShifts: {},
+      chainageLevels: {}
+    };
+    savedCsTemplates.push(newTpl);
+    activeCsTemplate = newTpl;
+  }
+
+  persistSavedCsTemplates();
   closeCsTemplateModal();
-  showToast('CS Template "' + name + '" saved!');
+  showToast('CS Template "' + activeCsTemplate.name + '" saved! (' + savedCsTemplates.length + ' template' + (savedCsTemplates.length > 1 ? 's' : '') + ' available)');
 }
+
+let chainageTemplateAssignments = {}; // { [chainageStr]: templateId }
 
 function getOglCenterElevForChainage(ch, shiftX) {
   const pts = data1 && data1[ch];
@@ -2946,30 +3419,210 @@ function updateChainageRowOglPreview(ch, shiftVal) {
   cell.innerText = oglRef !== null ? oglRef.toFixed(3) : '--';
 }
 
+function buildRowTemplateOptionsHtml(selectedTplId) {
+  return savedCsTemplates.map(t => {
+    const sel = t.id === selectedTplId ? ' selected' : '';
+    return '<option value="' + escapeHtmlAttr(t.id) + '"' + sel + '>' + escapeHtmlAttr(t.name) + '</option>';
+  }).join('');
+}
+
 function renderCsChainageRlTable() {
   const chainages = Object.keys(data1 || {}).sort((a, b) => parseFloat(a) - parseFloat(b));
   const tbody = document.getElementById('csChainageRlBody');
   if (!tbody) return;
   tbody.innerHTML = "";
 
+  const defaultTplId = (activeCsTemplate && activeCsTemplate.id) || (savedCsTemplates[0] && savedCsTemplates[0].id);
+
   chainages.forEach((ch, idx) => {
-    const savedShift = activeCsTemplate.chainageShifts && activeCsTemplate.chainageShifts[ch] !== undefined
-      ? Number(activeCsTemplate.chainageShifts[ch])
-      : (typeof activeCsTemplate.shiftCenter === "number" ? Number(activeCsTemplate.shiftCenter) : 0);
+    const assignedTplId = (chainageTemplateAssignments[ch] && savedCsTemplates.some(t => t.id === chainageTemplateAssignments[ch]))
+      ? chainageTemplateAssignments[ch]
+      : defaultTplId;
+    chainageTemplateAssignments[ch] = assignedTplId;
+
+    const rowTpl = savedCsTemplates.find(t => t.id === assignedTplId) || activeCsTemplate;
+    const savedShift = rowTpl.chainageShifts && rowTpl.chainageShifts[ch] !== undefined
+      ? Number(rowTpl.chainageShifts[ch])
+      : (activeCsTemplate.chainageShifts && activeCsTemplate.chainageShifts[ch] !== undefined
+        ? Number(activeCsTemplate.chainageShifts[ch])
+        : (typeof rowTpl.shiftCenter === "number" ? Number(rowTpl.shiftCenter) : 0));
     const oglRef = getOglCenterElevForChainage(ch, savedShift);
-    const savedRl = activeCsTemplate.chainageLevels && activeCsTemplate.chainageLevels[ch] !== undefined
-      ? activeCsTemplate.chainageLevels[ch]
-      : (oglRef !== null ? oglRef : 100.0);
+    const savedRl = rowTpl.chainageLevels && rowTpl.chainageLevels[ch] !== undefined
+      ? rowTpl.chainageLevels[ch]
+      : (activeCsTemplate.chainageLevels && activeCsTemplate.chainageLevels[ch] !== undefined
+        ? activeCsTemplate.chainageLevels[ch]
+        : (oglRef !== null ? oglRef : 100.0));
 
     const tr = document.createElement('tr');
+    tr.setAttribute('data-ch', ch);
     tr.innerHTML =
       '<td>' + (idx + 1) + '</td>' +
       '<td><strong>' + parseFloat(ch).toFixed(3) + '</strong></td>' +
-      '<td><input type="number" class="cs-ch-shift-input" data-ch="' + escapeHtmlAttr(ch) + '" step="0.001" value="' + savedShift.toFixed(3) + '" required oninput="onChainageShiftInput(this)" style="width:110px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; text-align:right;"></td>' +
+      '<td><select class="cs-ch-tpl-select" data-ch="' + escapeHtmlAttr(ch) + '" onchange="onIndividualChainageTemplateChange(this)" style="width:175px; padding:5px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600;">' +
+        buildRowTemplateOptionsHtml(assignedTplId) +
+      '</select></td>' +
+      '<td><input type="number" class="cs-ch-shift-input" data-ch="' + escapeHtmlAttr(ch) + '" step="0.001" value="' + savedShift.toFixed(3) + '" required oninput="onChainageShiftInput(this)" style="width:100px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; text-align:right;"></td>' +
       '<td class="cs-ch-ogl-cell" data-ch="' + escapeHtmlAttr(ch) + '">' + (oglRef !== null ? oglRef.toFixed(3) : '--') + '</td>' +
-      '<td><input type="number" class="cs-ch-rl-input" data-ch="' + escapeHtmlAttr(ch) + '" step="0.001" value="' + Number(savedRl).toFixed(3) + '" required style="width:125px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; text-align:right;"></td>';
+      '<td><input type="number" class="cs-ch-rl-input" data-ch="' + escapeHtmlAttr(ch) + '" step="0.001" value="' + Number(savedRl).toFixed(3) + '" required onpaste="handleDirectCellExcelPaste(event, ' + idx + ')" style="width:115px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; text-align:right;"></td>';
     tbody.appendChild(tr);
   });
+}
+
+function onIndividualChainageTemplateChange(sel) {
+  const ch = sel.getAttribute('data-ch');
+  chainageTemplateAssignments[ch] = sel.value;
+  sel.style.borderColor = '#7c3aed';
+  sel.style.backgroundColor = '#f5f3ff';
+}
+
+function setFullChainageRangeInputs() {
+  const chainages = Object.keys(data1 || {}).map(Number).filter(isFinite).sort((a, b) => a - b);
+  if (!chainages.length) return;
+  document.getElementById('applyFromChainage').value = chainages[0].toFixed(3);
+  document.getElementById('applyToChainage').value = chainages[chainages.length - 1].toFixed(3);
+}
+
+function applyTemplateToChainageRange() {
+  const tplId = document.getElementById('applyTplSelect').value;
+  const tpl = savedCsTemplates.find(t => t.id === tplId);
+  if (!tpl) {
+    showToast("Please select a valid CS Template!");
+    return;
+  }
+
+  const fromCh = parseFloat(document.getElementById('applyFromChainage').value);
+  const toCh = parseFloat(document.getElementById('applyToChainage').value);
+  if (isNaN(fromCh) || isNaN(toCh)) {
+    showToast("Enter valid From Chainage and To Chainage values!");
+    return;
+  }
+  const minCh = Math.min(fromCh, toCh);
+  const maxCh = Math.max(fromCh, toCh);
+
+  let updatedCount = 0;
+  document.querySelectorAll('#csChainageRlBody .cs-ch-tpl-select').forEach(sel => {
+    const chStr = sel.getAttribute('data-ch');
+    const chNum = parseFloat(chStr);
+    if (chNum >= minCh - 1e-6 && chNum <= maxCh + 1e-6) {
+      sel.value = tpl.id;
+      chainageTemplateAssignments[chStr] = tpl.id;
+      sel.style.borderColor = '#cbd5e1';
+      sel.style.backgroundColor = '#ffffff';
+      updatedCount++;
+    }
+  });
+
+  if (updatedCount === 0) {
+    showToast("No OGL chainages found between " + minCh.toFixed(3) + " and " + maxCh.toFixed(3) + "!");
+  } else {
+    showToast('Assigned "' + tpl.name + '" to ' + updatedCount + ' chainage(s) from ' + minCh.toFixed(3) + ' to ' + maxCh.toFixed(3) + '.');
+  }
+}
+
+function parseChainageToken(token) {
+  const cleaned = String(token || "").trim();
+  if (!cleaned) return NaN;
+  if (cleaned.includes('+')) {
+    const parts = cleaned.split('+');
+    if (parts.length === 2) {
+      const km = parseFloat(parts[0]);
+      const m = parseFloat(parts[1]);
+      if (!isNaN(km) && !isNaN(m)) return km * 1000 + m;
+    }
+  }
+  return parseFloat(cleaned);
+}
+
+function processExcelDesignLevelText(rawText, startRowIndex) {
+  const statusEl = document.getElementById('excelPasteStatus');
+  if (!rawText || !rawText.trim()) {
+    showToast("Paste Excel rows first!");
+    return;
+  }
+
+  const rows = rawText
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .split('\n')
+    .map(r => r.trim())
+    .filter(r => r.length > 0);
+
+  const rlInputs = Array.from(document.querySelectorAll('#csChainageRlBody .cs-ch-rl-input'));
+  if (!rlInputs.length) return;
+
+  const chainageEntries = rlInputs.map((inp, idx) => ({
+    idx,
+    chStr: inp.getAttribute('data-ch'),
+    chNum: parseFloat(inp.getAttribute('data-ch')),
+    rlInput: inp
+  }));
+
+  let matchedCount = 0;
+  let skippedCount = 0;
+
+  rows.forEach((line, rIdx) => {
+    const cols = line.split(/\t|,/).map(c => c.trim()).filter(c => c !== "");
+    if (!cols.length) return;
+
+    if (rIdx === 0 && isNaN(parseChainageToken(cols[0])) && isNaN(parseFloat(cols[cols.length - 1]))) {
+      return;
+    }
+
+    if (cols.length === 1) {
+      const rlVal = parseFloat(cols[0]);
+      const targetIdx = (typeof startRowIndex === "number" ? startRowIndex : 0) + rIdx;
+      if (!isNaN(rlVal) && targetIdx < chainageEntries.length) {
+        chainageEntries[targetIdx].rlInput.value = rlVal.toFixed(3);
+        matchedCount++;
+      } else {
+        skippedCount++;
+      }
+    } else if (cols.length >= 2) {
+      const chVal = parseChainageToken(cols[0]);
+      const rlVal = parseFloat(cols[cols.length - 1]);
+      if (isNaN(chVal) || isNaN(rlVal)) {
+        skippedCount++;
+        return;
+      }
+      const match = chainageEntries.find(item => Math.abs(item.chNum - chVal) < 1e-3);
+      if (match) {
+        match.rlInput.value = rlVal.toFixed(3);
+        if (cols.length >= 3) {
+          const shiftVal = parseFloat(cols[1]);
+          if (!isNaN(shiftVal)) {
+            const shiftInp = document.querySelector('#csChainageRlBody .cs-ch-shift-input[data-ch="' + CSS.escape(match.chStr) + '"]');
+            if (shiftInp) {
+              shiftInp.value = shiftVal.toFixed(3);
+              updateChainageRowOglPreview(match.chStr, shiftVal);
+            }
+          }
+        }
+        matchedCount++;
+      } else {
+        skippedCount++;
+      }
+    }
+  });
+
+  const msg = "Excel paste applied: " + matchedCount + " chainage(s) updated" + (skippedCount ? ", " + skippedCount + " skipped." : ".");
+  if (statusEl) statusEl.innerText = msg;
+  showToast(msg);
+}
+
+function applyExcelPastedDesignLevels() {
+  const box = document.getElementById('excelDesignPasteBox');
+  processExcelDesignLevelText(box ? box.value : "", 0);
+}
+
+function handleDirectCellExcelPaste(e, rowIdx) {
+  const text = (e.clipboardData || window.clipboardData)?.getData('text');
+  if (!text) return;
+  if (text.includes('\n') || text.includes('\t')) {
+    e.preventDefault();
+    const box = document.getElementById('excelDesignPasteBox');
+    if (box) box.value = text;
+    processExcelDesignLevelText(text, rowIdx);
+  }
 }
 
 function onChainageShiftInput(inp) {
@@ -3017,28 +3670,63 @@ function matchAllChainageToOGL() {
   showToast("Matched all chainage design levels to OGL at each chainage's shift.");
 }
 
+function updateApplyCsTemplateSummary() {
+  const tpl = setActiveCsTemplateById(activeCsTemplate && activeCsTemplate.id);
+  const fallbackCamber = typeof tpl.camber === "number" ? tpl.camber : 2.5;
+  const lCamb = typeof tpl.leftCamber === "number" ? tpl.leftCamber : fallbackCamber;
+  const rCamb = typeof tpl.rightCamber === "number" ? tpl.rightCamber : fallbackCamber;
+  const lShW = Number(tpl.leftShoulderWidth) || 0;
+  const rShW = Number(tpl.rightShoulderWidth) || 0;
+  const lShCamb = Number(tpl.leftShoulderCamber) || 0;
+  const rShCamb = Number(tpl.rightShoulderCamber) || 0;
+
+  let slopeDesc = "Continue up to " + Number(tpl.maxWidth).toFixed(2) + "m";
+  if (tpl.slopeMode !== "continue") {
+    const targetId = (tpl.slopeMode || "").startsWith("stop:") ? tpl.slopeMode.slice(5) : "layer:l1";
+    const matchedLayer = getAvailableLayersMap().find(l => l.id === targetId) || getAvailableLayersMap()[0];
+    const stopLayerName = matchedLayer ? matchedLayer.name : (document.getElementById('l1Name')?.value || "Layer 1");
+    slopeDesc = "Stop at " + stopLayerName + " (max " + Number(tpl.maxWidth).toFixed(2) + "m)";
+  }
+  const summaryEl = document.getElementById('applyTplSummary');
+  if (summaryEl) {
+    summaryEl.value =
+      "L CW: " + tpl.leftWidth + "m @" + formatSignedPct(lCamb) + " | L Sh: " + lShW + "m @" + formatSignedPct(lShCamb) +
+      " || R CW: " + tpl.rightWidth + "m @" + formatSignedPct(rCamb) + " | R Sh: " + rShW + "m @" + formatSignedPct(rShCamb) +
+      " | Cut " + tpl.cutSlope + ":1, Fill " + tpl.fillSlope + ":1 | " + slopeDesc;
+  }
+}
+
+function onSelectApplyCsTemplate(tplId) {
+  setActiveCsTemplateById(tplId);
+  updateApplyCsTemplateSummary();
+}
+
 function openApplyCsTemplateModal() {
   const oglChainages = Object.keys(data1 || {});
   if (!oglChainages.length) {
     showToast("Please load or enter OGL data first!");
     return;
   }
-  const fallbackCamber = typeof activeCsTemplate.camber === "number" ? activeCsTemplate.camber : 2.5;
-  const lCamb = typeof activeCsTemplate.leftCamber === "number" ? activeCsTemplate.leftCamber : fallbackCamber;
-  const rCamb = typeof activeCsTemplate.rightCamber === "number" ? activeCsTemplate.rightCamber : fallbackCamber;
-  const slopeDesc = activeCsTemplate.slopeMode === "continue"
-    ? "Continue up to " + activeCsTemplate.maxWidth.toFixed(2) + "m"
-    : "Stop at OGL intersection";
-  document.getElementById('applyTplSummary').value =
-    activeCsTemplate.name + " (L:" + activeCsTemplate.leftWidth + "m @" + lCamb + "% camber, R:" + activeCsTemplate.rightWidth + "m @" + rCamb + "% camber, " + slopeDesc + ")";
+  const cur = setActiveCsTemplateById(activeCsTemplate && activeCsTemplate.id);
+  const applySel = document.getElementById('applyTplSelect');
+  if (applySel) {
+    applySel.innerHTML = savedCsTemplates.map(t =>
+      '<option value="' + escapeHtmlAttr(t.id) + '">' + escapeHtmlAttr(t.name) + '</option>'
+    ).join('');
+    applySel.value = cur.id;
+  }
+  updateApplyCsTemplateSummary();
+  setFullChainageRangeInputs();
 
   document.getElementById('csQuickFillShift').value = "";
   document.getElementById('csQuickFillRL').value = "";
-  renderCsChainageRlTable();
+  const pasteBox = document.getElementById('excelDesignPasteBox');
+  if (pasteBox) pasteBox.value = "";
+  const statusEl = document.getElementById('excelPasteStatus');
+  if (statusEl) statusEl.innerText = "";
 
+  renderCsChainageRlTable();
   document.getElementById('applyCsTemplateModal').classList.remove('hidden');
-  const firstShift = document.querySelector('#csChainageRlBody .cs-ch-shift-input');
-  if (firstShift) firstShift.focus();
 }
 
 function closeApplyCsTemplateModal() {
@@ -3082,24 +3770,42 @@ function findSegmentIntersectionOffset(xA, yA, xB, yB, oglPts) {
 
 function buildSideProfile(sideSign, centerX, centerRL, oglPts, tpl) {
   const fallbackCamber = typeof tpl.camber === "number" ? tpl.camber : 2.5;
-  const cwWidth = sideSign < 0 ? tpl.leftWidth : tpl.rightWidth;
-  const sideCamber = sideSign < 0
+  const cwWidth = Math.max(0, Number(sideSign < 0 ? tpl.leftWidth : tpl.rightWidth) || 0);
+  const cwCamber = sideSign < 0
     ? (typeof tpl.leftCamber === "number" ? tpl.leftCamber : fallbackCamber)
     : (typeof tpl.rightCamber === "number" ? tpl.rightCamber : fallbackCamber);
-  const drop = cwWidth * (sideCamber / 100);
-  const edgeX = centerX + sideSign * cwWidth;
-  const edgeY = Number((centerRL - drop).toFixed(3));
+
+  const shWidth = Math.max(0, Number(sideSign < 0 ? tpl.leftShoulderWidth : tpl.rightShoulderWidth) || 0);
+  const shCamber = sideSign < 0
+    ? (typeof tpl.leftShoulderCamber === "number" ? tpl.leftShoulderCamber : -2.5)
+    : (typeof tpl.rightShoulderCamber === "number" ? tpl.rightShoulderCamber : -2.5);
+
+  const cwDeltaY = cwWidth * (cwCamber / 100);
+  const cwEdgeX = centerX + sideSign * cwWidth;
+  const cwEdgeY = Number((centerRL + cwDeltaY).toFixed(3));
 
   const pts = [];
   if (sideSign > 0) {
     pts.push({ x: Number(centerX.toFixed(3)), y: Number(centerRL.toFixed(3)) });
   }
   if (cwWidth > 0) {
-    pts.push({ x: Number(edgeX.toFixed(3)), y: edgeY });
+    pts.push({ x: Number(cwEdgeX.toFixed(3)), y: cwEdgeY });
   }
 
-  const startX = cwWidth > 0 ? edgeX : centerX;
-  const startY = cwWidth > 0 ? edgeY : Number(centerRL.toFixed(3));
+  let curX = cwWidth > 0 ? cwEdgeX : centerX;
+  let curY = cwWidth > 0 ? cwEdgeY : Number(centerRL.toFixed(3));
+
+  if (shWidth > 0) {
+    const shDeltaY = shWidth * (shCamber / 100);
+    const shEdgeX = curX + sideSign * shWidth;
+    const shEdgeY = Number((curY + shDeltaY).toFixed(3));
+    pts.push({ x: Number(shEdgeX.toFixed(3)), y: shEdgeY });
+    curX = shEdgeX;
+    curY = shEdgeY;
+  }
+
+  const startX = curX;
+  const startY = curY;
   const oglAtStart = getElev(startX, oglPts);
 
   const isCut = oglAtStart !== null ? (oglAtStart > startY) : false;
@@ -3112,7 +3818,7 @@ function buildSideProfile(sideSign, centerX, centerRL, oglPts, tpl) {
   const farLimitX = centerX + sideSign * farDist;
   const farLimitY = startY + dyPerDx * Math.abs(farLimitX - startX);
 
-  if (tpl.slopeMode === "stop") {
+  if (tpl.slopeMode !== "continue") {
     const intX = findSegmentIntersectionOffset(startX, startY, farLimitX, farLimitY, oglPts);
     const maxLimitX = centerX + sideSign * maxSideWidth;
     if (intX !== null) {
@@ -3147,9 +3853,14 @@ function confirmApplyCsTemplate(e) {
 
   const chainageShifts = {};
   const chainageLevels = {};
+  const rowTemplates = {};
 
   for (const inp of rlInputs) {
     const ch = inp.getAttribute('data-ch');
+    const tplSel = document.querySelector('#csChainageRlBody .cs-ch-tpl-select[data-ch="' + CSS.escape(ch) + '"]');
+    const rowTplId = tplSel ? tplSel.value : activeCsTemplate.id;
+    const rowTpl = savedCsTemplates.find(t => t.id === rowTplId) || activeCsTemplate;
+
     const shiftInp = document.querySelector('#csChainageRlBody .cs-ch-shift-input[data-ch="' + CSS.escape(ch) + '"]');
     const shiftVal = shiftInp ? parseFloat(shiftInp.value) : 0;
     if (isNaN(shiftVal)) {
@@ -3167,19 +3878,33 @@ function confirmApplyCsTemplate(e) {
 
     chainageShifts[ch] = Number(shiftVal.toFixed(3));
     chainageLevels[ch] = Number(rlVal.toFixed(3));
+    rowTemplates[ch] = rowTpl;
+    chainageTemplateAssignments[ch] = rowTpl.id;
+
+    rowTpl.chainageShifts = rowTpl.chainageShifts || {};
+    rowTpl.chainageLevels = rowTpl.chainageLevels || {};
+    rowTpl.chainageShifts[ch] = chainageShifts[ch];
+    rowTpl.chainageLevels[ch] = chainageLevels[ch];
   }
 
-  activeCsTemplate.chainageShifts = chainageShifts;
-  activeCsTemplate.chainageLevels = chainageLevels;
+  activeCsTemplate.chainageShifts = { ...(activeCsTemplate.chainageShifts || {}), ...chainageShifts };
+  activeCsTemplate.chainageLevels = { ...(activeCsTemplate.chainageLevels || {}), ...chainageLevels };
+  persistSavedCsTemplates();
 
   const chainages = Object.keys(chainageLevels).sort((a, b) => parseFloat(a) - parseFloat(b));
-  data2 = {};
+  const generatedLayerData = {};
+  const uniqueTemplateNames = new Set();
+
   chainages.forEach(ch => {
+    const rowTpl = rowTemplates[ch];
+    uniqueTemplateNames.add((rowTpl.name || "CS Template").trim());
     const shiftCenter = chainageShifts[ch] || 0;
     const designCenterRL = chainageLevels[ch];
-    const oglPts = (data1[ch] || []).slice().sort((a, b) => a.x - b.x);
-    const leftPts = buildSideProfile(-1, shiftCenter, designCenterRL, oglPts, activeCsTemplate);
-    const rightPts = buildSideProfile(1, shiftCenter, designCenterRL, oglPts, activeCsTemplate);
+    const stopLayerPts = resolveStopLayerDataForChainage(rowTpl.slopeMode, ch)
+      .slice()
+      .sort((a, b) => a.x - b.x);
+    const leftPts = buildSideProfile(-1, shiftCenter, designCenterRL, stopLayerPts, rowTpl);
+    const rightPts = buildSideProfile(1, shiftCenter, designCenterRL, stopLayerPts, rowTpl);
 
     const combined = [...leftPts, ...rightPts].sort((a, b) => a.x - b.x);
     const deduped = [];
@@ -3190,17 +3915,23 @@ function confirmApplyCsTemplate(e) {
         deduped[deduped.length - 1] = pt;
       }
     });
-    data2[ch] = deduped;
+    generatedLayerData[ch] = deduped;
   });
 
-  if (!file2Name) {
-    file2Name = activeCsTemplate.name + " (Generated)";
-    document.getElementById('f2Status').innerText = file2Name;
-  }
+  const tplLayerName = uniqueTemplateNames.size === 1
+    ? Array.from(uniqueTemplateNames)[0]
+    : "Design CS Layer";
+  csTemplateLayers[tplLayerName] = generatedLayerData;
+  data2 = generatedLayerData;
+
+  const l2NameInput = document.getElementById('l2Name');
+  if (l2NameInput) l2NameInput.value = tplLayerName;
+  file2Name = tplLayerName + " (CS Template Layer)";
+  document.getElementById('f2Status').innerText = file2Name;
 
   closeApplyCsTemplateModal();
   syncChainages();
-  showToast('Applied "' + activeCsTemplate.name + '" across ' + chainages.length + ' chainages (chainage-wise shift & separate L/R camber)!');
+  showToast('Generated & applied cross sections (' + tplLayerName + ') across ' + chainages.length + ' chainages!');
 }
 
 window.onload = function () {
@@ -3209,9 +3940,28 @@ window.onload = function () {
     checkAdminRoleUI();
     loadBlankProject();
   } else {
+    refreshLoginCaptcha();
     document.getElementById('loginModal').classList.remove('hidden');
   }
 };
   </script>
+<script>
+  document.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    const key = e.key.toLowerCase();
+    const ctrlOrCmd = e.ctrlKey || e.metaKey;
+
+    if (
+      (ctrlOrCmd && key === "u") ||
+      e.key === "F12" ||
+      (ctrlOrCmd && e.shiftKey && ["i", "j", "c"].includes(key))
+    ) {
+      e.preventDefault();
+    }
+  });
+</script>
 </body>
 </html>
